@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -8,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	// "os"
+	"expenses/migrations"
 
 	"github.com/gorilla/sessions"
 )
@@ -18,7 +18,21 @@ func main() {
 	if err != nil {
 		log.Fatal("Ошибка подключения к базе данных:", err)
 	}
+
+	// Выполняем миграции
+	if err := migrations.Run(db); err != nil {
+		log.Fatal("Ошибка выполнения миграций:", err)
+	}
+
+	// Повторно подключаемся к базе после миграций
+	db, err = config.ConnectDB()
+	if err != nil {
+		log.Fatal("Ошибка повторного подключения к базе данных:", err)
+	}
+
 	defer db.Close()
+
+	log.Println("Миграции успешно проверены")
 
 	// Получение секретного ключа
 	// secret := os.Getenv("SESSION_KEY")

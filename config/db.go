@@ -1,24 +1,99 @@
-
 package config
 
 import (
 	"database/sql"
 	"expenses/models"
+	"fmt"
+	"os"
 	"strings"
 
-	_ "github.com/go-sql-driver/mysql"
+	mysql "github.com/go-sql-driver/mysql"
 )
 
+
 func ConnectDB() (*sql.DB, error) {
-	db, err := sql.Open("mysql", "root:@tcp(127.0.0.1:3306)/personal_expenses")
+	// Настройки подключения к MySQL
+	host := os.Getenv("MYSQL_HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
+
+	port := os.Getenv("MYSQL_PORT")
+	if port == "" {
+		port = "3306"
+	}
+
+	user := os.Getenv("MYSQL_USER")
+	if user == "" {
+		user = "root"
+	}
+
+	password := os.Getenv("MYSQL_PASSWORD")
+
+	// Название базы данных
+	dbName := os.Getenv("MYSQL_DATABASE")
+	if dbName == "" {
+		dbName = "personal_expenses"
+	}
+
+	// Формируем настройки подключения
+	cfg := mysql.Config{
+		User:                 user,
+		Passwd:               password,
+		Net:                  "tcp",
+		Addr:                 host + ":" + port,
+		ParseTime:            true,
+		AllowNativePasswords: true,
+		MultiStatements: true,
+		Params: map[string]string{
+			"charset": "utf8mb4",
+		},
+	}
+
+	// Проверяем название базы данных
+	for _, char := range dbName {
+		if !((char >= 'a' && char <= 'z') ||
+			(char >= 'A' && char <= 'Z') ||
+			(char >= '0' && char <= '9') ||
+			char == '_') {
+			return nil, fmt.Errorf("недопустимое название базы данных")
+		}
+	}
+
+	// Подключаемся к серверу MySQL
+	serverDB, err := sql.Open("mysql", cfg.FormatDSN())
 	if err != nil {
 		return nil, err
 	}
 
-	err = db.Ping()
+	if err := serverDB.Ping(); err != nil {
+		serverDB.Close()
+		return nil, fmt.Errorf("ошибка подключения к MySQL: %w", err)
+	}
+
+	// Создаём базу данных, если её нет
+	_, err = serverDB.Exec(
+		"CREATE DATABASE IF NOT EXISTS `" + dbName +
+			"` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci",
+	)
+
+	serverDB.Close()
+
 	if err != nil {
-		db.Close()
+		return nil, fmt.Errorf("ошибка создания базы данных: %w", err)
+	}
+
+	// Подключаемся к созданной базе данных
+	cfg.DBName = dbName
+
+	db, err := sql.Open("mysql", cfg.FormatDSN())
+	if err != nil {
 		return nil, err
+	}
+
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("ошибка подключения к базе данных: %w", err)
 	}
 
 	return db, nil
