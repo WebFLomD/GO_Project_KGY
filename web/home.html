@@ -1,45 +1,199 @@
+
 {{ define "content" }}
-    
-    <h1>Мои расходы</h1>
 
-   <form action="/" method="GET">
-        <label>Категория:</label>
-        <select name="category">
-            <option value="">Все категории</option>
-            {{range .Categories}}
-                <option value="{{.ID}}" {{if eq (printf "%d" .ID) $.SelectedCategory}}selected{{end}}>
-                    {{.Name}}
-                </option>
-            {{end}}
-        </select>
+<style>
+    .page-title {
+        margin-bottom: 20px;
+    }
 
-        <label>Дата от:</label>
-        <input type="date" name="from" value="{{.DateFrom}}">
+    .actions {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
 
-        <label>Дата до:</label>
-        <input type="date" name="to" value="{{.DateTo}}">
+    .actions a {
+        display: inline-block;
+        padding: 11px 16px;
+        background: #21865b;
+        color: white;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .actions a:hover {
+        background: #176b47;
+        text-decoration: none;
+    }
+
+    .filter-box {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px solid #e5e5e5;
+    }
+
+    .filter-box form {
+        display: flex;
+        align-items: end;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .reset-link {
+        padding: 10px;
+    }
+
+    .expense-card {
+        background: white;
+        padding: 18px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #e5e5e5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .expense-info h3 {
+        margin: 0 0 10px;
+    }
+
+    .expense-info p {
+        margin: 5px 0;
+        color: #777;
+        font-size: 14px;
+    }
+
+    .expense-amount {
+        color: #21865b;
+        font-size: 20px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 100px;
+        text-align: center;
+    }
+
+    .expense-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .edit-link {
+        background: #e8f4ed;
+        padding: 9px 13px;
+        border-radius: 6px;
+    }
+
+    .delete-button {
+        background: #dc5555;
+    }
+
+    .delete-button:hover {
+        background: #bd3838;
+    }
+
+    .empty-message {
+        background: white;
+        padding: 25px;
+        text-align: center;
+        border-radius: 10px;
+        color: #777;
+    }
+
+    @media (max-width: 600px) {
+        .filter-box form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+        }
+    }
+</style>
+
+<h1 class="page-title">Мои расходы</h1>
+
+<div class="actions">
+    <a href="/add">+ Добавить расход</a>
+    <a href="/stats">Статистика расходов</a>
+</div>
+
+<div class="filter-box">
+    <h3>Фильтрация расходов</h3>
+
+    <form action="/" method="GET">
+        <div class="filter-group">
+            <label>Категория:</label>
+            <select name="category">
+                <option value="">Все категории</option>
+                {{range .Categories}}
+                    <option value="{{.ID}}" {{if eq (printf "%d" .ID) $.SelectedCategory}}selected{{end}}>
+                        {{.Name}}
+                    </option>
+                {{end}}
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Дата от:</label>
+            <input type="date" name="from" value="{{.DateFrom}}">
+        </div>
+
+        <div class="filter-group">
+            <label>Дата до:</label>
+            <input type="date" name="to" value="{{.DateTo}}">
+        </div>
 
         <button type="submit">Фильтровать</button>
-        <a href="/">Сбросить</a>
+        <a href="/" class="reset-link">Сбросить</a>
     </form>
+</div>
 
-    <a href="/add">Добавить в расходы</a>
+<h2>Список расходов</h2>
 
-    {{if .Expenses}}
-        {{range .Expenses}}
-            <p>
-                {{.Description}} — {{.Amount}} — {{.Date}} — {{.CategoryName}}
-            </p>
+{{if .Expenses}}
+    {{range .Expenses}}
+        <div class="expense-card">
+            <div class="expense-info">
+                <h3>{{.Description}}</h3>
+                <p>Категория: {{.CategoryName}}</p>
+                <p>Дата: {{.Date}}</p>
+            </div>
 
-            <a href="/edit?id={{.ID}}">Редактировать</a>
+            <div class="expense-amount">
+                {{.Amount}} ₽
+            </div>
 
-            <form action="/delete" method="POST">
-                <input type="hidden" name="id" value="{{.ID}}">
-                <button type="submit">Удалить</button>
-            </form>
-        {{end}}
-    {{else}}
-        <p>Расходов не найдено</p>
+            <div class="expense-actions">
+                <a class="edit-link" href="/edit?id={{.ID}}">Изменить</a>
+
+                <form action="/delete" method="POST">
+                    <input type="hidden" name="id" value="{{.ID}}">
+                    <button class="delete-button" type="submit">Удалить</button>
+                </form>
+            </div>
+        </div>
     {{end}}
+{{else}}
+    <div class="empty-message">
+        <p>Расходов не найдено</p>
+    </div>
+{{end}}
 
 {{end}}

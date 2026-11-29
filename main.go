@@ -45,8 +45,15 @@ func main() {
 	http.HandleFunc("/login", controllers.LoginHandler(db, store))
 	http.HandleFunc("/logout", controllers.LogoutHandler(store))
 
+	// API статистики
+	http.HandleFunc("/api/stats/by-category", controllers.CategoryStatsHandler(db, store))
+	http.HandleFunc("/api/stats/by-month", controllers.MonthlyStatsHandler(db, store))
+
 	// Открытая страница
 	http.HandleFunc("/about", controllers.ActionAbout)
+	
+	// Страница статистики
+	http.Handle("/stats", middleware.AuthRequired(store, http.HandlerFunc(controllers.StatsPageHandler)))
 
 	// Главная страница
 	http.Handle("/", middleware.AuthRequired(store, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

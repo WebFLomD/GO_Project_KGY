@@ -1,29 +1,93 @@
 {{define "content"}}
-    <h1>Редактировать расходы</h1>
+
+<style>
+    .form-card {
+        max-width: 500px;
+        margin: 20px auto;
+        padding: 25px;
+        background: white;
+        border: 1px solid #e5e5e5;
+        border-radius: 10px;
+    }
+
+    .form-card h1 {
+        margin-top: 0;
+        margin-bottom: 25px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 18px;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .form-buttons {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 25px;
+    }
+
+    .back-link {
+        padding: 10px 15px;
+        background: #eeeeee;
+        color: #333;
+        border-radius: 6px;
+        text-decoration: none;
+    }
+
+    .back-link:hover {
+        background: #dddddd;
+        text-decoration: none;
+    }
+</style>
+
+<div class="form-card">
+    <h1>Редактировать расход</h1>
+
     <form action="/edit" method="POST">
 
         <input type="hidden" name="id" value="{{.Expense.ID}}">
 
-        <label>Название:</label>
-        <input type="text" name="description" value="{{.Expense.Description}}">
+        <div class="form-group">
+            <label>Название:</label>
+            <input type="text" name="description" value="{{.Expense.Description}}" required>
+        </div>
 
-        <label>Цена:</label>
-        <input type="number" name="amount" value="{{.Expense.Amount}}">
+        <div class="form-group">
+            <label>Цена:</label>
+            <input type="number" name="amount" min="1" value="{{.Expense.Amount}}" required>
+        </div>
 
-        <label>Дата расхода:</label>
-        <input type="date" name="date" value="{{.Expense.Date}}" required>
+        <div class="form-group">
+            <label>Дата расхода:</label>
+            <input type="date" name="date" value="{{.Expense.Date}}" required>
+        </div>
 
-        <label>Категория:</label>
-        <select name="category_id">
-            {{range .Categories}}
-                <option value="{{.ID}}" {{if eq .ID $.Expense.CategoryID}}selected{{end}}>
-                    {{.Name}}
-                </option>
-            {{end}}
-        </select>
+        <div class="form-group">
+            <label>Категория:</label>
+            <select name="category_id" required>
+                {{range .Categories}}
+                    <option value="{{.ID}}" {{if eq .ID $.Expense.CategoryID}}selected{{end}}>
+                        {{.Name}}
+                    </option>
+                {{end}}
+            </select>
+        </div>
 
-        <button type="submit">Сохранить изменение</button>
+        <div class="form-buttons">
+            <button type="submit">Сохранить изменения</button>
+            <a href="/" class="back-link">Назад</a>
+        </div>
+
     </form>
+</div>
 
-    <a href="/">Назад</a>
 {{end}}

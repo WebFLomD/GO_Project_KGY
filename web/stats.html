@@ -1,0 +1,409 @@
+{{define "content"}}
+
+
+<style>
+    .stats-page {
+        max-width: 1200px;
+        margin: 20px auto;
+        padding: 10px;
+        color: #333;
+    }
+
+    .stats-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .stats-header h1 {
+        margin: 0;
+        font-size: 28px;
+        color: #2d3430;
+    }
+
+    .stats-header p {
+        color: #777;
+        margin-top: 8px;
+    }
+
+    .stats-button {
+        display: inline-block;
+        padding: 10px 16px;
+        background: #21865b;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .stats-button:hover {
+        background: #176b47;
+        text-decoration: none;
+    }
+
+    .stats-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: end;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        border: 1px solid #e5e5e5;
+        margin-bottom: 25px;
+    }
+
+    .stats-filters label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 14px;
+        color: #555;
+    }
+
+    .stats-filters input {
+        padding: 10px;
+        border: 1px solid #d5dcd8;
+        border-radius: 6px;
+    }
+
+    .stats-card {
+        background: white;
+        padding: 24px;
+        border-radius: 10px;
+        border: 1px solid #e5e5e5;
+        margin-bottom: 20px;
+    }
+
+    .total-card {
+        background: #e8f4ed;
+        border-color: #cce5d5;
+    }
+
+    .total-card p {
+        color: #557565;
+        margin: 0 0 12px;
+    }
+
+    .total-card h2 {
+        font-size: 32px;
+        margin: 0;
+        color: #21865b;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 320px;
+        margin-top: 20px;
+    }
+
+    .stats-card h3 {
+        margin: 0;
+        font-size: 19px;
+        color: #2d3430;
+    }
+
+    .stats-description {
+        color: #777;
+        font-size: 13px;
+        margin-top: 8px;
+    }
+
+    .stats-message {
+        color: #777;
+        text-align: center;
+        padding: 15px;
+    }
+
+    .stats-card select {
+        margin-top: 7px;
+        padding: 10px;
+        border: 1px solid #d5dcd8;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 750px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stats-header h1 {
+            font-size: 24px;
+        }
+    }
+</style>
+
+
+<div class="stats-page">
+
+    <div class="stats-header">
+        <div>
+            <h1>Статистика расходов</h1>
+            <p>Анализируй свои расходы и контролируй бюджет</p>
+        </div>
+
+        <a href="/" class="stats-button">← К моим расходам</a>
+    </div>
+
+    <div class="stats-filters">
+        <div>
+            <label for="dateFrom">Дата от</label>
+            <input type="date" id="dateFrom">
+        </div>
+
+        <div>
+            <label for="dateTo">Дата до</label>
+            <input type="date" id="dateTo">
+        </div>
+
+        <button class="stats-button" id="filterButton">
+            Применить
+        </button>
+    </div>
+
+    <div class="stats-card total-card">
+        <p>Всего потрачено за выбранный период</p>
+        <h2 id="totalAmount">Загрузка...</h2>
+    </div>
+
+    <div class="charts-grid">
+
+        <div class="stats-card">
+            <h3>Расходы по категориям</h3>
+            <p class="stats-description">
+                Распределение расходов между категориями
+            </p>
+
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+
+            <p id="categoryMessage" class="stats-message"></p>
+        </div>
+
+        <div class="stats-card">
+            <h3>Расходы по месяцам</h3>
+            <p class="stats-description">
+                Динамика расходов за выбранный год
+            </p>
+
+            <div>
+                <label for="yearSelect">Выбери год:</label>
+                <select id="yearSelect"></select>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+
+            <p id="monthlyMessage" class="stats-message"></p>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    let categoryChart = null;
+    let monthlyChart = null;
+
+    const categoryColors = [
+        '#2563eb',
+        '#16a34a',
+        '#f59e0b',
+        '#9333ea',
+        '#ef4444',
+        '#0891b2',
+        '#ec4899'
+    ];
+
+    const monthNames = [
+        'Январь', 'Февраль', 'Март',
+        'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь',
+        'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+
+    const formatMoney = amount =>
+        new Intl.NumberFormat('ru-RU').format(amount) + ' ₽';
+
+    // Заполнение списка годов
+    const yearSelect = document.getElementById('yearSelect');
+    const currentYear = new Date().getFullYear();
+
+    for (let year = currentYear; year >= currentYear - 10; year--) {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+
+        yearSelect.appendChild(option);
+    }
+
+    // Получение статистики по категориям
+    async function loadCategoryStats() {
+        const dateFrom = document.getElementById('dateFrom').value;
+        const dateTo = document.getElementById('dateTo').value;
+
+        const params = new URLSearchParams();
+
+        if (dateFrom) params.append('from', dateFrom);
+        if (dateTo) params.append('to', dateTo);
+
+        try {
+            const response = await fetch(
+                '/api/stats/by-category?' + params.toString()
+            );
+
+            if (!response.ok) {
+                throw new Error('Не удалось получить статистику');
+            }
+
+            const data = await response.json();
+
+            const total = data.reduce(
+                (sum, item) => sum + item.total, 0
+            );
+
+            document.getElementById('totalAmount').textContent =
+                formatMoney(total);
+
+            document.getElementById('categoryMessage').textContent =
+                data.length === 0 ? 'За этот период расходов нет' : '';
+
+            if (categoryChart) {
+                categoryChart.destroy();
+            }
+
+            categoryChart = new Chart(
+                document.getElementById('categoryChart'),
+                {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.map(item => item.category),
+                        datasets: [{
+                            data: data.map(item => item.total),
+                            backgroundColor: categoryColors,
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: context =>
+                                        context.label + ': ' +
+                                        formatMoney(context.raw)
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+
+        } catch (error) {
+            document.getElementById('totalAmount').textContent = 'Ошибка';
+            document.getElementById('categoryMessage').textContent =
+                error.message;
+        }
+    }
+
+    // Получение статистики по месяцам
+    async function loadMonthlyStats() {
+        const year = yearSelect.value;
+
+        try {
+            const response = await fetch(
+                '/api/stats/by-month?year=' + year
+            );
+
+            if (!response.ok) {
+                throw new Error('Не удалось получить статистику');
+            }
+
+            const data = await response.json();
+
+            const monthlyData = Array(12).fill(0);
+
+            data.forEach(item => {
+                monthlyData[item.month - 1] = item.total;
+            });
+
+            document.getElementById('monthlyMessage').textContent =
+                data.length === 0 ? 'За этот год расходов нет' : '';
+
+            if (monthlyChart) {
+                monthlyChart.destroy();
+            }
+
+            monthlyChart = new Chart(
+                document.getElementById('monthlyChart'),
+                {
+                    type: 'bar',
+                    data: {
+                        labels: monthNames,
+                        datasets: [{
+                            label: 'Расходы',
+                            data: monthlyData,
+                            backgroundColor: '#16a34a',
+                            borderRadius: 7
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                }
+            );
+
+        } catch (error) {
+            document.getElementById('monthlyMessage').textContent =
+                error.message;
+        }
+    }
+
+    // Обновление графиков
+    async function loadStatistics() {
+        await Promise.all([
+            loadCategoryStats(),
+            loadMonthlyStats()
+        ]);
+    }
+
+    document.getElementById('filterButton').addEventListener(
+        'click',
+        loadCategoryStats
+    );
+
+    yearSelect.addEventListener('change', loadMonthlyStats);
+
+    // Первоначальная загрузка
+    loadStatistics();
+</script>
+
+{{end}}

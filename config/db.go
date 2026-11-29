@@ -177,3 +177,82 @@ func GetCategory(db *sql.DB) ([]models.Category, error) {
 
 	return categories, nil
 }
+
+
+// Получение статистики расходов по категориям
+func GetCategoryStats(db *sql.DB, userID int, dateFrom string, dateTo string) ([]models.CategoryStat, error) {
+    var stats []models.CategoryStat
+
+    query := `
+        SELECT categories.name, SUM(expenses.amount)
+        FROM expenses
+        JOIN categories ON expenses.category_id = categories.id
+        WHERE expenses.user_id = ?
+    `
+
+    args := []interface{}{userID}
+
+    if dateFrom != "" {
+        query += " AND expenses.date >= ?"
+        args = append(args, dateFrom)
+    }
+
+    if dateTo != "" {
+        query += " AND expenses.date <= ?"
+        args = append(args, dateTo)
+    }
+
+    query += " GROUP BY categories.id, categories.name ORDER BY SUM(expenses.amount) DESC"
+
+    rows, err := db.Query(query, args...)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    for rows.Next() {
+        var stat models.CategoryStat
+
+        err := rows.Scan(&stat.Category, &stat.Total)
+        if err != nil {
+            return nil, err
+        }
+
+        stats = append(stats, stat)
+    }
+
+    return stats, rows.Err()
+}
+
+// Получение статистики расходов по месяцам
+func GetMonthlyStats(db *sql.DB, userID int, year string) ([]models.MonthlyStat, error) {
+    var stats []models.MonthlyStat
+
+    query := `
+        SELECT MONTH(expenses.date), SUM(expenses.amount)
+        FROM expenses
+        WHERE expenses.user_id = ?
+        AND YEAR(expenses.date) = ?
+        GROUP BY MONTH(expenses.date)
+        ORDER BY MONTH(expenses.date)
+    `
+
+    rows, err := db.Query(query, userID, year)
+    if err != nil {
+        return nil, err
+    }
+    defer rows.Close()
+
+    for rows.Next() {
+        var stat models.MonthlyStat
+
+        err := rows.Scan(&stat.Month, &stat.Total)
+        if err != nil {
+            return nil, err
+        }
+
+        stats = append(stats, stat)
+    }
+
+    return stats, rows.Err()
+}
