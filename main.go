@@ -6,13 +6,22 @@ import (
 	"expenses/middleware"
 	"log"
 	"net/http"
-	// "os"
+	"os"
+
+	"github.com/joho/godotenv"
 	"expenses/migrations"
+	"html/template"
 
 	"github.com/gorilla/sessions"
 )
 
+
 func main() {
+	// Загружаем настройки из .env
+	if err := godotenv.Load(); err != nil {
+		log.Println("Файл .env не найден, используются системные переменные")
+	}
+
 	// Подключение к базе данных
 	db, err := config.ConnectDB()
 	if err != nil {
@@ -35,13 +44,12 @@ func main() {
 	log.Println("Миграции успешно проверены")
 
 	// Получение секретного ключа
-	// secret := os.Getenv("SESSION_KEY")
+	// Получение секретного ключа из .env
+	secret := os.Getenv("SESSION_KEY")
 
-	// if len(secret) < 32 {
-	// 	log.Fatal("Задайте SESSION_KEY длиной не менее 32 символов")
-	// }
-
-	secret := "my-super-secret-key-for-local-development-123456"
+	if len(secret) < 32 {
+		log.Fatal("Задайте SESSION_KEY длиной не менее 32 символов")
+	}
 
 	// Создание хранилища сессий
 	store := sessions.NewCookieStore([]byte(secret))
@@ -72,7 +80,18 @@ func main() {
 	// Главная страница
 	http.Handle("/", middleware.AuthRequired(store, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
-			http.NotFound(w, r)
+			tmpl, err := template.ParseFiles(
+				"./web/layout.html",
+				"./web/404.html",
+			)
+
+			if err != nil {
+				http.Error(w, "Страница не найдена", http.StatusNotFound)
+				return
+			}
+
+			w.WriteHeader(http.StatusNotFound)
+			tmpl.ExecuteTemplate(w, "layout", nil)
 			return
 		}
 
@@ -94,8 +113,33 @@ func main() {
 		controllers.DeleteExpense(db, store, w, r)
 	})))
 
-	// Запуск сервера
-	log.Println("Сервер запущен: http://localhost:8080")
+	// Экспорт расходов в CSV
+	http.Handle("/export", middleware.AuthRequired(store, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		controllers.ExportExpenses(db, store, w, r)
+	})))
 
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	// Подключение статических файлов (CSS)
+	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
+
+	// Запуск сервера
+	port := os.Getenv("SERVER_PORT")
+
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Println("Сервер запущен: http://localhost:" + port)
+
+	// Подключаем middleware логирования ко всем маршрутам
+	handler := middleware.LoggingMiddleware(
+		middleware.RecoverMiddleware(http.DefaultServeMux),
+	)
+
+	// Тестирование ошибки 500
+	// http.HandleFunc("/test-panic", func(w http.ResponseWriter, r *http.Request) {
+	// 	panic("Тестовая паника")
+	// })
+
+	// Запуск сервера
+	log.Fatal(http.ListenAndServe(":"+port, handler))
 }

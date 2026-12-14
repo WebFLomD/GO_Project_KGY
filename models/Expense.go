@@ -12,6 +12,8 @@ type Expense struct {
 type EditExpenseData struct{
 	Expense     Expense
 	Categories  []Category
+	Error       string
+	AmountValue string
 }
 
 type HomeData struct {

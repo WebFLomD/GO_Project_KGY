@@ -1,80 +1,36 @@
-
 {{define "content"}}
-
-<style>
-    .form-card {
-        max-width: 500px;
-        margin: 20px auto;
-        padding: 25px;
-        background: white;
-        border: 1px solid #e5e5e5;
-        border-radius: 10px;
-    }
-
-    .form-card h1 {
-        margin-top: 0;
-        margin-bottom: 25px;
-    }
-
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 18px;
-    }
-
-    .form-group input,
-    .form-group select {
-        width: 100%;
-        padding: 12px;
-    }
-
-    .form-buttons {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-        margin-top: 25px;
-    }
-
-    .back-link {
-        padding: 10px 15px;
-        background: #eeeeee;
-        color: #333;
-        border-radius: 6px;
-        text-decoration: none;
-    }
-
-    .back-link:hover {
-        background: #dddddd;
-        text-decoration: none;
-    }
-</style>
 
 <div class="form-card">
     <h1>Добавить расход</h1>
 
-    <form action="/add" method="POST">
+    {{if .Error}}
+        <p style="color: #dc2626; margin-bottom: 15px;">{{.Error}}</p>
+    {{end}}
+
+    <form action="/add" method="POST" novalidate>
 
         <div class="form-group">
             <label>Название:</label>
-            <input type="text" name="description" placeholder="Например, продукты" required>
+            <input type="text" name="description" value="{{.Description}}" placeholder="Например, продукты" required>
         </div>
 
         <div class="form-group">
             <label>Цена:</label>
-            <input type="number" name="amount" min="1" placeholder="Введите сумму" required>
+            <input type="number" name="amount" value="{{.Amount}}" min="1" placeholder="Введите сумму" required>
         </div>
 
         <div class="form-group">
             <label>Дата расхода:</label>
-            <input type="date" name="date" required>
+            <input type="date" name="date" value="{{.Date}}" required>
         </div>
 
         <div class="form-group">
             <label>Категория:</label>
             <select name="category_id" required>
-                {{range .}}
-                    <option value="{{.ID}}">{{.Name}}</option>
+                {{range .Categories}}
+                    <option value="{{.ID}}" {{if eq .ID $.CategoryID}}selected{{end}}>
+                        {{.Name}}
+                    </option>
                 {{end}}
             </select>
         </div>
@@ -85,6 +41,7 @@
         </div>
 
     </form>
+    
 </div>
 
 {{end}}
